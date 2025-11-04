@@ -1,0 +1,69 @@
+from django.test import TestCase
+from django.urls import reverse
+from django.contrib.auth.models import User
+
+
+
+class RegistrationTestCase(TestCase):
+    def test_create_user(self):
+        # This is a placeholder for the registration test
+        self.client.post(
+            reverse('users:register'), 
+            {
+                'username': 'testuser', 
+                'password': 'password123',
+            }
+        )
+        user_count = User.objects.count()
+        user = User.objects.get(username='testuser')
+        self.assertEqual(user_count, 1)
+        self.assertEqual(user.username, 'testuser')
+        self.assertNotEqual(user.password, 'password123')  # Password should be hashed
+        self.assertEqual(user.check_password('password123'), True)
+
+    def test_required_fields(self):
+        response = self.client.post(
+            reverse('users:register'),
+            {
+                'first_name': 'Test',
+               'email': 'test@example.com',
+            }
+        )
+        form = response.context.get('form')
+        user_count = User.objects.count()
+        self.assertEqual(user_count, 0)
+        self.assertFormError(form, 'username', 'This field is required.')
+        self.assertFormError(form, 'password', 'This field is required.')
+
+    def test_invalid_email(self):
+        response = self.client.post(
+            reverse('users:register'),
+            {
+                'username': 'validuser',
+                'email': 'invalidemail',
+                'password': 'password123'
+            }
+        )
+        form = response.context.get('form')
+        user_count = User.objects.count()
+        self.assertEqual(user_count, 0)
+        self.assertTrue(form.errors)
+        self.assertFormError(form, 'email', 'Enter a valid email address.')
+
+    def test_unique_username(self):
+        user = User.objects.create_user(username='testuser', password='password123')
+        user.set_password('password123')
+        user.save()
+        response = self.client.post(
+            reverse('users:register'),
+            {
+                'username': 'testuser',
+                'email': 'test@example.com',
+                'password': 'password123'
+            }
+        )
+        form = response.context.get('form')
+        user_count = User.objects.count()
+        self.assertEqual(user_count, 1)
+        self.assertTrue(form.errors)
+        self.assertFormError(form, 'username', 'A user with that username already exists.')
