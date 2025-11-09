@@ -9,7 +9,10 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
-DEFAULT_APP = [
+LOGIN_URL = 'users:login'
+
+
+DJANGO_APPS = [
    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -18,12 +21,16 @@ DEFAULT_APP = [
     'django.contrib.staticfiles',
 ]
 
+THIRD_PARTY_APPS = [
+   
+]
+
 LOCAL_APPS = [
     'books',
     'users',
 ]
 
-INSTALLED_APPS = DEFAULT_APP + LOCAL_APPS
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

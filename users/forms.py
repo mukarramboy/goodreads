@@ -14,10 +14,5 @@ class RegistrationForm(forms.ModelForm):
         return user
     
 
-class LoginForm(forms.ModelForm):
-    class Meta:
-        model = User
-        fields = ['username', 'password']
-
     
       
