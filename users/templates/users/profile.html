@@ -3,15 +3,20 @@
 {% block title %}User Profile{% endblock %}
 
 {% block content %}
-    <header>
-        <h1>User Profile</h1>
-    </header>
-    <main>
-        <section>
-            <h2>{{ user.username }}</h2>
-            <p>Email: {{ user.email }}</p>
-            <p>First Name: {{ user.first_name }}</p>
-            <p>Last Name: {{ user.last_name }}</p>
-        </section>
-    </main>
+    <div class="card bg-base-100 w-96 shadow-sm text-center mx-auto my-4">
+        <figure class="px-10 pt-10">
+            <img
+            src="{{ user.profile_picture.url }}"
+            alt="Profile Picture"
+            class="rounded-xl" />
+        </figure>
+        <div class="card-body items-center text-center">
+            <h2 class="card-title">@{{ user.username }}</h2>
+            <p>{{ user.email }}</p>
+            <p>{{ user.first_name }} {{ user.last_name }}</p>
+            <div class="card-actions">
+                 <a href="{% url 'users:edit_profile' %}" class="btn btn-secondary">Edit Profile</a>
+            </div>
+        </div>
+    </div>
 {% endblock %}

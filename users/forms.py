@@ -1,10 +1,10 @@
 from django import forms
-from django.contrib.auth.models import User
+from users.models import CustomUser
 
 
 class RegistrationForm(forms.ModelForm):
     class Meta:
-        model = User
+        model = CustomUser
         fields = ['username', 'email', 'password']
 
     def save(self, commit = True):
@@ -13,6 +13,7 @@ class RegistrationForm(forms.ModelForm):
         user.save()
         return user
     
-
-    
-      
+class EditProfileForm(forms.ModelForm):
+    class Meta:
+        model = CustomUser
+        fields = ['username', 'email', 'first_name', 'last_name', 'profile_picture']
