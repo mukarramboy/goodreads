@@ -3,21 +3,43 @@
 {% block title %}Book List{% endblock %}
 
 {% block content %}
-    {% if books %}
-    <main>
-        <ul>
-            {% for book in books %}
-                <li>
-                    <a href="{% url 'books:book_detail' book.id %}">
-                        <h2>{{ book.title }}</h2>
-                    </a>
-                    <p>Author: {{ book.author.first_name }} {{ book.author.last_name }}</p>
-                    <p>Published: {{ book.published_date }}</p>
-                </li>
-            {% endfor %}
-        </ul>
-    </main>
-    {% else %}
-    <p>No books available.</p>
+    <div class="flex-1 ms-4">
+    <form method="get" action="">
+        <input type="text" name="q" placeholder="Search books..." value="{{ request.GET.q }}" class="input input-bordered w-full max-w-xs mr-2">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+    </div>
+     {% if page_obj %}
+     {% for book in page_obj %}
+     <div class="flex mb-6 mt-4">
+         <div class="mr-4">
+             <img src="{{ book.book_picture.url }}" alt="{{ book.title }}" class="book-picture">
+         </div>
+         <div class="flex-1">
+             <h3>
+                 <a href="{% url 'books:book_detail' book.id %}" class="text-blue-600 hover:underline">
+                     {{ book.title }}
+                 </a>
+             </h3>
+             <p class="mt-4">{{ book.description | truncatewords:90 }}</p>
+         </div>
+    </div>
+    {% endfor %}
+    <div class="join mt-6">
+  {% if page_obj.has_previous %}
+    <a href="?page=1" class="join-item btn">«</a>
+    <a href="?page={{ page_obj.previous_page_number }}" class="join-item btn">‹</a>
+  {% endif %}
+
+  <button class="join-item btn btn-active">{{ page_obj.number }}</button>
+
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}" class="join-item btn">›</a>
+    <a href="?page={{ page_obj.paginator.num_pages }}" class="join-item btn">»</a>
+  {% endif %}
+</div>
+
+     {% else %}
+    <p class="text-center text-gray-500 mt-8">No books available.</p>
     {% endif %}
 {% endblock %}

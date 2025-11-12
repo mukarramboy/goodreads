@@ -16,6 +16,7 @@ class Book(models.Model):
     title = models.CharField(max_length=255)
     isbn = models.CharField(max_length=13, unique=True)
     description = models.TextField()
+    book_picture = models.ImageField(upload_to='book_pictures/', default='book_pictures/default.png')
 
 
     def __str__(self):
