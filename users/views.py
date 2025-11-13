@@ -17,7 +17,7 @@ class RegistrationView(View):
         form = RegistrationForm(request.POST)
         if form.is_valid():
             form.save()
-            return render(request, 'users/login.html')
+            return redirect('users:login')
         context = {'form': form}
 
         return render(request, 'users/register.html', context)
