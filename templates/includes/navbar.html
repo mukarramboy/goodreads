@@ -1,6 +1,6 @@
 <div class="navbar bg-base-100 shadow-sm">
   <div class="flex-1">
-    <a class="btn btn-ghost text-xl" href="{% url 'books:home' %}">Goodreads Clone</a>
+    <a class="btn btn-ghost text-xl" href="{% url 'books:index' %}">Goodreads Clone</a>
   </div>
   <div class="flex-none gap-2">
     <a href="{% url 'books:book_list' %}">Books</a>
@@ -41,7 +41,7 @@
         <div class="w-10 rounded-full">
           <img
             alt="Tailwind CSS Navbar component"
-            src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
+            src="{{ request.user.profile_picture.url }}">
         </div>
       </div>
       <ul

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Welcome to the Home Page!!!</h1>
+<p>This is the main landing page of the website.</p>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+{% for review in reviews %}
+<div class="card w-96 bg-base-100 card-xs shadow-sm text-center">
+  <div class="card-body">
+    <h2 class="card-title"><a href="{% url 'books:book_detail' review.book.id %}">{{ review.book.title }}</a></h2>
+    <img src="{{ review.book.book_picture.url }}" alt="{{ review.book.title }} cover" class="w-32 h-48 mx-auto mb-4"/>
+    <p>@{{review.user.username}} stars {{ review.rating }} ⭐</p>
+  </div>
+</div>
+{% endfor %}
+</div>
+
+{% endblock %}

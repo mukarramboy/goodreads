@@ -19,6 +19,23 @@
 
 <hr>
 <h3>Reviews</h3>
+<form method="post" action="{% url 'books:add_review' book.id %}">
+    {% csrf_token %}
+    <div class="form-control w-full">
+        <label class="label font-semibold">Rating</label>
+        <div class="rating rating-lg">
+            {% for i in "12345" %}
+                <input type="radio" name="rating" value="{{ i }}" class="mask mask-star bg-yellow-400" {% if form.rating.value|stringformat:"s" == i %}checked{% endif %}/>
+            {% endfor %}
+        </div>
+        {{ form.comment }}
+        {% if form.rating.errors %}
+            <span class="text-red-500 text-sm mt-1">{{ form.rating.errors.0 }}</span>
+        {% endif %}
+    </div>
+    
+    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-md">Submit Review</button>
+</form>
 {% if book.bookreview_set.all %}
     {% for review in book.bookreview_set.all %}
     <div class="chat chat-start">
@@ -30,7 +47,12 @@
         />
         </div>
     </div>
-    <div class="chat-bubble">@{{ review.user.username }} rating {{ review.rating }} ⭐ <br>
+    <div class="chat-bubble">@{{ review.user.username }} rating {{ review.rating }} ⭐ 
+        {% if review.user == request.user %}
+        <a href="#" class="bi bi-pen"></a>
+        <a href="#" class="bi bi-trash"></a>
+        {% endif %}
+        <br>
         {{ review.comment }}
     </div>
     </div>
