@@ -35,6 +35,24 @@
     {% endblock %}
     </div>
 
-    
+<script>
+  const toggle = document.getElementById("theme-toggle");
+
+  // восстановить тему при загрузке
+  const savedTheme = localStorage.getItem("theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+
+  if (savedTheme === "cupcake") {
+    toggle.checked = true;
+  }
+
+  // переключение light ↔ cupcake
+  toggle.addEventListener("change", () => {
+    const theme = toggle.checked ? "cupcake" : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  });
+</script>
+
 </body>
 </html>

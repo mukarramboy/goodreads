@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Edit Review{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Edit Your Review for "{{ review.book.title }}"</h1>
+<form method="post" action="{% url 'books:edit_review' review.id %}">
+    {% csrf_token %}
+    <div class="form-control w-full">
+        <label class="label font-semibold">Rating</label>
+        <div class="rating rating-lg">
+            {% for i in "12345" %}
+                <input type="radio" name="rating" value="{{ i }}" class="mask mask-star bg-yellow-400" {% if form.rating.value|stringformat:"s" == i %}checked{% endif %}/>
+            {% endfor %}
+        </div>
+        {{ form.comment }}
+        {% if form.rating.errors %}
+            <span class="text-red-500 text-sm mt-1">{{ form.rating.errors.0 }}</span>
+        {% endif %}
+    </div>
+    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-md">Update Review</button>
+</form>
+{% endblock %}

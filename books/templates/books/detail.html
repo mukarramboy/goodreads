@@ -49,7 +49,7 @@
     </div>
     <div class="chat-bubble">@{{ review.user.username }} rating {{ review.rating }} ⭐ 
         {% if review.user == request.user %}
-        <a href="#" class="bi bi-pen"></a>
+        <a href="{% url 'books:edit_review' review.id %}" class="bi bi-pen"></a>
         <a href="#" class="bi bi-trash"></a>
         {% endif %}
         <br>
