@@ -1,5 +1,5 @@
 from django import forms
-from users.models import CustomUser
+from users.models import CustomUser, FriendRequest
 
 
 class RegistrationForm(forms.ModelForm):
@@ -17,3 +17,11 @@ class EditProfileForm(forms.ModelForm):
     class Meta:
         model = CustomUser
         fields = ['username', 'email', 'first_name', 'last_name', 'profile_picture']
+
+
+class FriendRequestForm(forms.ModelForm):
+    to_user_username = forms.CharField(label='To User Username')
+
+    class Meta:
+        model = FriendRequest
+        fields = ['to_user_username']
