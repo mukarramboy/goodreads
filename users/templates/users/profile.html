@@ -3,20 +3,40 @@
 {% block title %}User Profile{% endblock %}
 
 {% block content %}
-    <div class="card bg-base-100 w-96 shadow-sm text-center mx-auto my-4">
+<div class="max-w-md mx-auto my-10">
+    <div class="card bg-base-100 shadow-xl">
         <figure class="px-10 pt-10">
-            <img
-            src="{{ user.profile_picture.url }}"
-            alt="Profile Picture"
-            class="rounded-xl" />
+            {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" alt="Profile Picture" class="rounded-full w-32 h-32 object-cover shadow" />
+            {% else %}
+                <!-- Fallback avatar -->
+                <div class="avatar placeholder">
+                    <div class="bg-neutral text-neutral-content rounded-full w-32 h-32">
+                        <span class="text-5xl">{{ user.username|first|upper }}</span>
+                    </div>
+                </div>
+            {% endif %}
         </figure>
+
         <div class="card-body items-center text-center">
-            <h2 class="card-title">@{{ user.username }}</h2>
-            <p>{{ user.email }}</p>
-            <p>{{ user.first_name }} {{ user.last_name }}</p>
-            <div class="card-actions">
-                 <a href="{% url 'users:edit_profile' %}" class="btn btn-secondary">Edit Profile</a>
+            <h2 class="card-title text-2xl font-bold">@{{ user.username }}</h2>
+            <p class="text-sm text-gray-500">{{ user.email }}</p>
+            <p class="font-medium">{{ user.first_name }} {{ user.last_name }}</p>
+
+            {% if friends_count %}
+                <p class="mt-2 text-gray-400 text-sm">Friends: <span class="font-bold">{{ friends_count }}</span></p>
+            {% endif %}
+
+            <div class="card-actions mt-4">
+                <a href="{% url 'users:edit_profile' %}" class="btn btn-secondary btn-wide">
+                    Edit Profile
+                </a>
             </div>
+
+            {% if friends %}
+                <p><a href="{% url 'users:friend_requests' %}">Friends</a>: <span class="font-bold">{{ friends.count }}</span></p>
+            {% endif %}
         </div>
     </div>
+</div>
 {% endblock %}

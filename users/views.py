@@ -1,13 +1,14 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
+from django.db.models import Q
 
 
-from users.forms import RegistrationForm, EditProfileForm,FriendRequestForm
-from users.models import CustomUser, FriendRequest
+from users.forms import RegistrationForm, EditProfileForm
+from users.models import CustomUser, Friendship
 
 class RegistrationView(View):
     def get(self, request):
@@ -41,7 +42,7 @@ class LoginView(View):
 
 class ProfileView(LoginRequiredMixin, View):
     def get(self, request):
-        return render(request, 'users/profile.html', {'user': request.user})
+        return render(request, 'users/profile.html', {'user': request.user, 'friends': friends})
     
 
 class LogoutView(LoginRequiredMixin, View):
@@ -64,46 +65,33 @@ class EditProfileView(LoginRequiredMixin, View):
         return render(request, 'users/edit_profile.html', {'form': form})
     
 
-class FriendRequestView(LoginRequiredMixin, View):
-    def get(self, request):
-        form = FriendRequestForm()
-        return render(request, 'friend_request.html', {'form': form})
-
-    def post(self, request):
-        form = FriendRequestForm(request.POST)
-        if form.is_valid():
-            username = form.cleaned_data['to_user_username']
-            try:
-                to_user = CustomUser.objects.get(username=username)
-            except CustomUser.DoesNotExist:
-                form.add_error('to_user_username', 'User does not exist.')
-                return render(request, 'friend_request.html', {'form': form})
-            friend_request = form.save(commit=False)
-            friend_request.from_user = request.user
-            friend_request.to_user = to_user
-            friend_request.save()
+class SendFriendRequestView(LoginRequiredMixin, View):
+    def post(self, request, user_id):
+        friend = get_object_or_404(CustomUser, id=user_id)
+        try:
+            request.user.send_friend_request(friend)
             messages.success(request, "Friend request sent.")
-            return redirect('users:profile')
-        return render(request, 'friend_request.html', {'form': form})
-
-class FriendRequestListView(LoginRequiredMixin, View):
-    def get(self, request):
-        received_requests = FriendRequest.objects.filter(to_user=request.user, status=FriendRequest.Status.PENDING)
-        sent_requests = FriendRequest.objects.filter(from_user=request.user, status=FriendRequest.Status.PENDING)
-        context = {
-            'received_requests': received_requests,
-            'sent_requests': sent_requests,
-        }
-        return render(request, 'friend_request_list.html', context)
+        except ValueError as e:
+            messages.error(request, str(e))
+        return redirect('users:profile')
     
-    def post(self, request, id, action):
-        friend_request = FriendRequest.objects.get(id=id, to_user=request.user)
-        if action == 'accept':
-            friend_request.status = FriendRequest.Status.ACCEPTED
-            friend_request.save()
+class AcceptFriendRequestView(LoginRequiredMixin, View):
+    def post(self, request, user_id):
+        user = get_object_or_404(CustomUser, id=user_id)
+        try:
+            request.user.accept_friend_request(user)
             messages.success(request, "Friend request accepted.")
-        elif action == 'reject':
-            friend_request.status = FriendRequest.Status.REJECTED
-            friend_request.save()
-            messages.info(request, "Friend request rejected.")
+        except Friendship.DoesNotExist:
+            messages.error(request, "No such friend request.")
+        return redirect('books:home')
+
+
+class RejectFriendRequestView(LoginRequiredMixin, View):
+    def post(self, request, user_id):
+        user = get_object_or_404(CustomUser, id=user_id)
+        try:
+            request.user.reject_friend_request(user)
+            messages.success(request, "Friend request rejected.")
+        except Friendship.DoesNotExist:
+            messages.error(request, "No such friend request.")
         return redirect('books:home')

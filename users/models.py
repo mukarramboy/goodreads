@@ -9,31 +9,62 @@ class CustomUser(AbstractUser):
     def __str__(self):
         return self.username
     
-
-class FriendRequest(models.Model):
-    class Status(models.TextChoices):
-        PENDING = 'PENDING', 'Pending'
-        ACCEPTED = 'ACCEPTED', 'Accepted'
-        REJECTED = 'REJECTED', 'Rejected'
-
-    from_user = models.ForeignKey(CustomUser, related_name='sent_requests', on_delete=models.CASCADE)
-    to_user = models.ForeignKey(CustomUser, related_name='received_requests', on_delete=models.CASCADE)
-    timestamp = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
-    class Meta:
-        unique_together = ('from_user', 'to_user')
-
-    def __str__(self):
-        return f"Friend Request from {self.from_user.username} to {self.to_user.username} - {self.status.label}"
+    def send_friend_request(self, friend):
+        """Отправить запрос в друзья"""
+        if self == friend:
+            raise ValueError("Нельзя добавить самого себя")
+        
+        # Проверяем, не существует ли уже связь
+        if Friendship.objects.filter(user=self, friend=friend).exists():
+            raise ValueError("Запрос уже отправлен")
+        
+        return Friendship.objects.create(user=self, friend=friend, status='PENDING')
     
+    def accept_friend_request(self, user):
+        """Принять запрос в друзья"""
+        friendship = Friendship.objects.get(user=user, friend=self, status='pending')
+        friendship.status = 'accepted'
+        friendship.save()
+        return friendship
     
-class Friendship(models.Model):
-    user1 = models.ForeignKey(CustomUser, related_name='friendship_user1', on_delete=models.CASCADE)
-    user2 = models.ForeignKey(CustomUser, related_name='friendship_user2', on_delete=models.CASCADE)
+    def reject_friend_request(self, user):
+        """Отклонить запрос в друзья"""
+        friendship = Friendship.objects.get(user=user, friend=self, status='pending')
+        friendship.delete()
+    
+    def get_friends(self):
+        """Получить список друзей (принятые запросы)"""
+        return Friendship.objects.filter(
+            models.Q(friendship_user__friend=self, friendship_user__status='ACCEPTED') |
+            models.Q(friendship_friend__user=self, friendship_friend__status='ACCEPTED')
+        ).distinct()
+    
+    def get_pending_requests(self):
+        """Получить входящие запросы в друзья"""
+        return Friendship.objects.filter(
+            friendship_user__friend=self,
+            friendship_user__status='PENDING'
+        )
+
+class  Friendship(models.Model):
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending'),
+        ('ACCEPTED', 'Accepted'),
+        ('REJECTED', 'Rejected'),
+    ]
+
+    user = models.ForeignKey(CustomUser, related_name='friendship_user', on_delete=models.CASCADE, null=True, blank=True)
+    friend = models.ForeignKey(CustomUser, related_name='friendship_friend', on_delete=models.CASCADE, null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING')
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ('user1', 'user2')
+        unique_together = ('user', 'friend')
+        indexes = [
+            models.Index(fields=['user', 'status']),    
+            models.Index(fields=['friend', 'status']),
+        ]
 
     def __str__(self):
-        return f"Friendship between {self.user1.username} and {self.user2.username}"
+        return f"{self.user.username} - {self.friend.username} ({self.status})"

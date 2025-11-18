@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views import View
+from django.views.generic import ListView
 
 from books.models import Book,BookReview
 from books.forms import BookReviewForm
@@ -11,15 +12,39 @@ from django.contrib import messages
 
 def index(request):
     return render(request, 'index.html')
+
+class HomeView(LoginRequiredMixin, ListView):
+    model = BookReview
+    template_name = 'home.html'
+    context_object_name = 'friend_reviews'
+    paginate_by = 9
+    login_url = 'login'
+    
+    def get_queryset(self):
+        customer = self.request.user.customer
+        friends = customer.get_friends()
+        
+        return BookReview.objects.filter(
+            customer__in=friends
+        ).select_related('book', 'customer').order_by('-created_at')
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        customer = self.request.user.customer
+        
+        # Входящие запросы в друзья
+        context['pending_requests'] = customer.get_pending_requests()
+        
+        return context
     
     
-class HomeView(View):
-    def get(self, request):
-        reviews = BookReview.objects.all()
-        paginator = Paginator(reviews, 5) 
-        page_number = request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
-        return render(request, 'home.html', {'page_obj': page_obj})
+# class HomeView(View):
+#     def get(self, request):
+#         reviews = BookReview.objects.all()
+#         paginator = Paginator(reviews, 5) 
+#         page_number = request.GET.get('page')
+#         page_obj = paginator.get_page(page_number)
+#         return render(request, 'home.html', {'page_obj': page_obj})
     
 
 class BookListView(View):
