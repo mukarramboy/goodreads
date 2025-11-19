@@ -1,42 +1,117 @@
-{% extends 'base.html' %}
-
-{% block title %}User Profile{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ user.username }} Profile{% endblock %}
 
 {% block content %}
-<div class="max-w-md mx-auto my-10">
-    <div class="card bg-base-100 shadow-xl">
-        <figure class="px-10 pt-10">
-            {% if user.profile_picture %}
-                <img src="{{ user.profile_picture.url }}" alt="Profile Picture" class="rounded-full w-32 h-32 object-cover shadow" />
-            {% else %}
-                <!-- Fallback avatar -->
-                <div class="avatar placeholder">
-                    <div class="bg-neutral text-neutral-content rounded-full w-32 h-32">
-                        <span class="text-5xl">{{ user.username|first|upper }}</span>
-                    </div>
-                </div>
-            {% endif %}
-        </figure>
-
-        <div class="card-body items-center text-center">
-            <h2 class="card-title text-2xl font-bold">@{{ user.username }}</h2>
-            <p class="text-sm text-gray-500">{{ user.email }}</p>
-            <p class="font-medium">{{ user.first_name }} {{ user.last_name }}</p>
-
-            {% if friends_count %}
-                <p class="mt-2 text-gray-400 text-sm">Friends: <span class="font-bold">{{ friends_count }}</span></p>
-            {% endif %}
-
-            <div class="card-actions mt-4">
-                <a href="{% url 'users:edit_profile' %}" class="btn btn-secondary btn-wide">
-                    Edit Profile
-                </a>
-            </div>
-
-            {% if friends %}
-                <p><a href="{% url 'users:friend_requests' %}">Friends</a>: <span class="font-bold">{{ friends.count }}</span></p>
-            {% endif %}
+<div class="max-w-4xl mx-auto mt-8">
+  
+  <!-- Profile Header -->
+  <div class="card bg-base-100 shadow-xl mb-6">
+    <div class="card-body items-center text-center">
+      
+      <!-- Avatar -->
+      <div class="avatar mb-4">
+        <div class="w-32 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+          <img src="{{ user.profile_picture.url }}" alt="{{ user.username }}">
         </div>
+      </div>
+
+      <!-- User Info -->
+      <h1 class="card-title text-3xl">{{ user.username }}</h1>
+      <p class="text-lg">{{ user.get_full_name|default:"No name" }}</p>
+      <p class="text-sm opacity-70">Joined {{ user.date_joined|date:"F Y" }}</p>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-2 gap-4 mt-4 w-full">
+        <div class="stat">
+          <div class="stat-title">Friends</div>
+          <div class="stat-value">{{ friends_count }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-title">Reviews</div>
+          <div class="stat-value">{{ reviews_count }}</div>
+        </div>
+      </div>
+
     </div>
+  </div>
+
+  <!-- Pending Requests -->
+  {% if pending_requests %}
+  <div class="alert alert-info mb-6">
+    <h2 class="font-bold text-lg mb-3">Friend Requests ({{ pending_requests.count }})</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {% for req_user in pending_requests %}
+      <div class="flex items-center justify-between bg-base-200 p-3 rounded">
+        <span>{{ req_user.username }}</span>
+        <div class="gap-2 flex">
+          <form method="post" action="{% url 'accept_friend_request' req_user.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-success">Accept</button>
+          </form>
+          <form method="post" action="{% url 'reject_friend_request' req_user.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-error">Reject</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Friends List -->
+  <div class="card bg-base-100 shadow-xl mb-6">
+    <div class="card-body">
+      <h2 class="card-title text-2xl mb-4">Friends ({{ friends_count }})</h2>
+      
+      {% if friends %}
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {% for friend in friends %}
+        <div class="card bg-base-200">
+          <div class="card-body items-center text-center">
+            <div class="avatar mb-2">
+              <div class="w-16 rounded-full">
+                <img src="{{ friend.profile_picture.url }}" alt="{{ friend.username }}">
+              </div>
+            </div>
+            <h3 class="font-bold">{{ friend.username }}</h3>
+            <p class="text-sm">@{{ friend.get_full_name|default:"No name" }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-center opacity-70">No friends yet. <a href="{% url 'users:find_friends' %}" class="link link-primary">Find friends!</a></p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- User Reviews -->
+  <div class="card bg-base-100 shadow-xl">
+    <div class="card-body">
+      <h2 class="card-title text-2xl mb-4">My Reviews ({{ reviews_count }})</h2>
+      
+      {% if user_reviews %}
+      <div class="space-y-4">
+        {% for review in user_reviews %}
+        <div class="card bg-base-200">
+          <div class="card-body">
+            <h3 class="card-title text-lg">
+              <a href="{% url 'books:book_detail' review.book.id %}" class="link link-hover">
+                {{ review.book.title }}
+              </a>
+            </h3>
+            <p>{{ review.comment|truncatewords:30 }}</p>
+            <p class="font-semibold">Rating: {{ review.rating }} ⭐</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-center opacity-70">No reviews yet. <a href="{% url 'books:book_list' %}" class="link link-primary">Read books!</a></p>
+      {% endif %}
+    </div>
+  </div>
+
 </div>
 {% endblock %}

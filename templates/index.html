@@ -3,5 +3,88 @@
 {% block title %}Home Page{% endblock %}
 
 {% block content %}
-    <h1>Welcome to the Home Page</h1>
+<div class="min-h-screen bg-gradient-to-br from-base-100 to-base-200">
+    <div class="container mx-auto px-4 py-12">
+
+        <!-- Заголовок -->
+        <div class="mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-2 text-center">Welcome</h1>
+            <p class="text-lg text-base-content/70">Discover the world of literature and share your impressions</p>
+        </div>
+
+        <!-- Статистика -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <div class="card bg-gradient-to-br from-primary to-primary-focus shadow-lg hover:shadow-xl transition-shadow">
+                <div class="card-body text-primary-content">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="card-title text-lg">Users</p>
+                            <p class="text-4xl font-bold mt-2">{{ stats.total_users }}</p>
+                        </div>
+                        <div class="text-5xl opacity-20">👥</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card bg-gradient-to-br from-secondary to-secondary-focus shadow-lg hover:shadow-xl transition-shadow">
+                <div class="card-body text-secondary-content">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="card-title text-lg">Books</p>
+                            <p class="text-4xl font-bold mt-2">{{ stats.total_books }}</p>
+                        </div>
+                        <div class="text-5xl opacity-20">📚</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Популярные книги -->
+        <div class="mb-12">
+            <div class="flex items-center mb-6">
+                <h2 class="text-3xl font-bold">🔥 Most Popular Books</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {% for book in popular_books %}
+                    <div class="card bg-base-100 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group">
+                        <div class="card-body">
+                            <h3 class="card-title text-lg group-hover:text-primary transition-colors">{{ book.title }}</h3>
+                            <div class="flex items-center gap-2 text-sm text-base-content/70">
+                                <span>⭐</span>
+                                <span>{{ book.review_count }} reviews</span>
+                            </div>
+                            <div class="card-actions justify-end mt-4">
+                                <button class="btn btn-sm btn-ghost"> <a href="{% url 'books:book_detail' book.id %}">More details</a></button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Топ пользователей -->
+        <div class="card bg-base-100 shadow-lg">
+            <div class="card-body">
+                <h2 class="card-title text-2xl mb-6">🏆 Top Users</h2>
+                <div class="space-y-3">
+                    {% for u in top_users %}
+                        <div class="flex items-center p-3 hover:bg-base-200 rounded-lg transition-colors group">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-sm mr-4">
+                                {% if forloop.counter == 1 %}🥇
+                                {% elif forloop.counter == 2 %}🥈
+                                {% elif forloop.counter == 3 %}🥉
+                                {% else %}{{ forloop.counter }}{% endif %}
+                            </div>
+                            <span class="text-lg font-semibold group-hover:text-primary transition-colors">{{ u.username }}</span>
+                            <div class="ml-auto">
+                                <span class="badge badge-lg badge-primary">{{ u.review_count }} reviews</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
 {% endblock %}

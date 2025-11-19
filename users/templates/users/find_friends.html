@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Find Friends{% endblock %}
+
+{% block content %}
+
+<h1 class="text-3xl font-bold text-center mt-8">Find Friends</h1>
+
+<!-- Search -->
+<form method="get" class="flex justify-center mt-6">
+    <input 
+        type="text"
+        name="q"
+        value="{{ request.GET.q }}"
+        placeholder="Search users..."
+        class="input input-bordered w-full max-w-md"
+    >
+    <button class="btn btn-primary ml-2">Search</button>
+</form>
+
+<!-- Users Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+  
+  {% for user in page_obj %}
+  <div class="card bg-base-100 shadow-xl hover:shadow-2xl transition-all duration-200">
+    <div class="card-body items-center text-center">
+
+      <!-- Avatar -->
+      <div class="avatar mb-3">
+        <div class="w-24 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
+          {% if user.profile_picture %}
+            <img src="{{ user.profile_picture.url }}" alt="{{ user.username }}">
+          {% else %}
+            <img src="/static/default-avatar.png" alt="Avatar">
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Name -->
+      <h2 class="card-title text-lg">
+        {{ user.get_full_name|default:user.username }}
+      </h2>
+
+      <!-- Username -->
+      <p class="text-sm text-gray-500">@{{ user.username }}</p>
+
+      <!-- Friendship Status -->
+      <div class="card-actions mt-4">
+
+        {% if user.id in friends_ids %}
+          <!-- Already Friends -->
+          <button class="btn btn-success btn-disabled">Friends</button>
+
+        {% elif user.id in sent_requests %}
+          <!-- Request sent -->
+          <button class="btn btn-outline btn-disabled">Request Sent</button>
+
+        {% elif user.id in incoming_requests %}
+          <!-- Incoming request → Accept / Reject -->
+          <div class="flex gap-2">
+            <form method="post" action="{% url 'users:friend_request_action' user.id 'accept' %}">
+              {% csrf_token %}
+              <button class="btn btn-success btn-sm">Accept</button>
+            </form>
+            <form method="post" action="{% url 'users:friend_request_action' user.id 'reject' %}">
+              {% csrf_token %}
+              <button class="btn btn-error btn-sm">Reject</button>
+            </form>
+          </div>
+
+        {% else %}
+          <!-- Add Friend -->
+          <form method="post" action="{% url 'users:send_friend_request' user.id %}">
+            {% csrf_token %}
+            <button class="btn btn-primary">Add Friend</button>
+          </form>
+
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  {% empty %}
+  <div class="col-span-full">
+    <div class="alert alert-info text-center">
+      No users found.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+
+<!-- Pagination -->
+<div class="join mt-10 flex justify-center">
+  {% if page_obj.has_previous %}
+    <a href="?page=1{% if query %}&q={{ query }}{% endif %}" class="join-item btn">«</a>
+    <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}" class="join-item btn">‹</a>
+  {% endif %}
+
+  <button class="join-item btn btn-active">{{ page_obj.number }}</button>
+
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}" class="join-item btn">›</a>
+    <a href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}" class="join-item btn">»</a>
+  {% endif %}
+</div>
+
+{% endblock %}

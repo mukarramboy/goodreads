@@ -4,13 +4,13 @@ from users.models import CustomUser
 from users.tasks import send_email
 
 
-@receiver(post_save, sender=CustomUser)
-def send_welcome_email(sender, instance, created, **kwargs):
-    if created and instance.email:
-        send_email.delay(
-            'Welcome to Goodreads Clone Platform',
-            f"Hi, {instance.username}. Welcome to Goodreads Clone. Enjoy the books and reviews.",
-            "mukarramboyumarov@gmail.com",
-            [instance.email],
-        )
+# @receiver(post_save, sender=CustomUser)
+# def send_welcome_email(sender, instance, created, **kwargs):
+#     if created and instance.email:
+#         send_email.delay(
+#             'Welcome to Goodreads Clone Platform',
+#             f"Hi, {instance.username}. Welcome to Goodreads Clone. Enjoy the books and reviews.",
+#             "mukarramboyumarov@gmail.com",
+#             [instance.email],
+#         )
     

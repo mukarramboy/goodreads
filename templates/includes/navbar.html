@@ -37,10 +37,11 @@
         <li>
           <a class="justify-between text-lg" href="{% url 'users:profile' %}">
             Profile
-            <span class="badge">New</span>
           </a>
         </li>
-        <li class="mb-2"><a href="#" class="text-lg">Settings</a></li>
+        <li><a href="{% url 'users:find_friends' %}" class="justify-between text-lg">Added Friends
+          <span class="badge">New</span>
+        </a></li>
         <li><a href="{% url 'users:logout' %}" class="text-secondary text-lg">Logout</a></li>
       </ul>
     </div>

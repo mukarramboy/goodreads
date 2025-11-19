@@ -5,8 +5,10 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.db.models import Q
+from django.core.paginator import Paginator
 
 
+from books.models import BookReview
 from users.forms import RegistrationForm, EditProfileForm
 from users.models import CustomUser, Friendship
 
@@ -37,12 +39,29 @@ class LoginView(View):
             login(request, user)
             messages.success(request, f"Welcome back, {user.get_full_name() or user.username}!")
             return redirect('books:home')
+        messages.error(request, "Invalid username or password.")
         return render(request, 'users/login.html',{'form':form})
     
 
 class ProfileView(LoginRequiredMixin, View):
     def get(self, request):
-        return render(request, 'users/profile.html', {'user': request.user, 'friends': friends})
+        user = request.user
+        print("User:", user)
+        friends = user.get_friends()
+        print("Friends:", friends)
+        user_reviews = BookReview.objects.filter(user=user).select_related('book').order_by('-id')
+        pending_requests = user.get_pending_requests()
+        
+        context = {
+            'user': user,
+            'friends': friends,
+            'friends_count': friends.count(),
+            'user_reviews': user_reviews,
+            'reviews_count': user_reviews.count(),
+            'pending_requests': pending_requests,
+        }
+        
+        return render(request, 'users/profile.html', context)
     
 
 class LogoutView(LoginRequiredMixin, View):
@@ -95,3 +114,26 @@ class RejectFriendRequestView(LoginRequiredMixin, View):
         except Friendship.DoesNotExist:
             messages.error(request, "No such friend request.")
         return redirect('books:home')
+    
+
+class FindFriendsView(LoginRequiredMixin, View):
+    def get(self, request):
+        search_query = request.GET.get('q', '')
+        user = request.user
+        friends = user.get_friends()
+        
+        users = CustomUser.objects.filter(
+            Q(username__icontains=search_query) | Q(first_name__icontains=search_query) | Q(last_name__icontains=search_query)
+        ).exclude(
+            Q(id=user.id) | Q(id__in=friends)
+        )
+        paginator = Paginator(users, 10)  
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        
+        context = {
+            'page_obj': page_obj,
+            'search_query': search_query,
+        }
+        return render(request, 'users/find_friends.html', context)
+    

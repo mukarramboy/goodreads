@@ -10,6 +10,7 @@
         </div>
         <div class="flex-1">
         <h1 class="text-3xl font-bold">{{ book.title }}</h1>
+        <p>{{ total_reviews }} Reviews | Average Rating: {{ avg_rating|floatformat:1 }} ⭐</p>
         <p class="text-gray-600">by {{ book.author.first_name }} {{ book.author.last_name }}</p>
         <p class="text-gray-600">Published: {{ book.published_date }}</p>
         <p class="text-gray-600">ISBN: {{ book.isbn }}</p>
@@ -36,8 +37,8 @@
     
     <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-md">Submit Review</button>
 </form>
-{% if book.bookreview_set.all %}
-    {% for review in book.bookreview_set.all %}
+{% if reviews %}
+    {% for review in reviews %}
     <div class="chat chat-start">
     <div class="chat-image avatar">
         <div class="w-10 rounded-full">

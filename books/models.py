@@ -17,6 +17,9 @@ class Book(models.Model):
     isbn = models.CharField(max_length=13, unique=True)
     description = models.TextField()
     book_picture = models.ImageField(upload_to='book_pictures/', default='book_pictures/default.png')
+    created_at = models.DateTimeField(auto_now_add=True)  # Добавляем это
+    updated_at = models.DateTimeField(auto_now=True)      # И это
+    
 
 
     def __str__(self):

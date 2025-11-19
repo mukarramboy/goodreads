@@ -1,50 +1,74 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views import View
-from django.views.generic import ListView
-
-from books.models import Book,BookReview
-from books.forms import BookReviewForm
 from django.core.paginator import Paginator
 from django.contrib import messages
+
+from books.models import Book,BookReview, BookAuthor
+from books.forms import BookReviewForm
+from users.models import CustomUser
+
+
+from django.db.models import Prefetch, Count, Avg
+
 
 # Create your views here.
 
 def index(request):
-    return render(request, 'index.html')
+    # Самые популярные книги (по количеству отзывов)
+    popular_books = (
+        Book.objects
+        .annotate(review_count=Count('bookreview'))
+        .order_by('-review_count')[:5]
+    )
 
-class HomeView(LoginRequiredMixin, ListView):
-    model = BookReview
-    template_name = 'home.html'
-    context_object_name = 'friend_reviews'
-    paginate_by = 9
-    login_url = 'login'
-    
-    def get_queryset(self):
-        customer = self.request.user.customer
-        friends = customer.get_friends()
+    # Последние отзывы
+    latest_reviews = (
+        BookReview.objects
+        .select_related('user', 'book')
+        .order_by('-id')[:5]
+    )
+
+    # Топ пользователей (кто написал больше всего отзывов)
+    top_users = (
+        CustomUser.objects
+        .annotate(review_count=Count('bookreview'))
+        .order_by('-review_count')[:5]
+    )
+
+    # Общая статистика проекта
+    stats = {
+        'total_users': CustomUser.objects.count(),
+        'total_reviews': BookReview.objects.count(),
+        'total_books': Book.objects.count(),
+    }
+
+    context = {
+        'popular_books': popular_books,
+        'latest_reviews': latest_reviews,
+        'top_users': top_users,
+        'stats': stats,
+    }
+
+    return render(request, 'index.html', context)
+
+class HomeView(LoginRequiredMixin, View):
+    def get(self, request):
+        user = request.user
+        friends = user.get_friends().values_list('id', flat=True)
+        reviews = BookReview.objects.filter(user_id__in=friends).select_related('book', 'user').order_by('-id')
         
-        return BookReview.objects.filter(
-            customer__in=friends
-        ).select_related('book', 'customer').order_by('-created_at')
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        customer = self.request.user.customer
+        paginator = Paginator(reviews, 9) 
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
         
-        # Входящие запросы в друзья
-        context['pending_requests'] = customer.get_pending_requests()
+        pending_requests = user.get_pending_requests()
         
-        return context
-    
-    
-# class HomeView(View):
-#     def get(self, request):
-#         reviews = BookReview.objects.all()
-#         paginator = Paginator(reviews, 5) 
-#         page_number = request.GET.get('page')
-#         page_obj = paginator.get_page(page_number)
-#         return render(request, 'home.html', {'page_obj': page_obj})
+        context = {
+            'page_obj': page_obj,
+            'pending_requests': pending_requests,
+        }
+        return render(request, 'home.html', context)
     
 
 class BookListView(View):
@@ -60,9 +84,31 @@ class BookListView(View):
 
 class BookDetailView(View):
     def get(self, request, id):
-        book = Book.objects.get(id=id)
+        book = get_object_or_404(
+            Book.objects.annotate(
+                total_reviews=Count('bookreview'),
+                avg_rating=Avg('bookreview__rating')
+            ).prefetch_related(
+                Prefetch(
+                    'bookreview_set',
+                    queryset=BookReview.objects.select_related('user').order_by('-id')
+                ),
+                Prefetch(
+                'bookauthor_set',
+                queryset=BookAuthor.objects.select_related('author')
+                )
+                ),
+            id=id
+        )
         form = BookReviewForm()
-        return render(request, 'books/detail.html', {'form': form, 'book': book})
+        context = {
+            'book': book,
+            'reviews': book.bookreview_set.all,
+            'total_reviews': book.total_reviews,
+            'avg_rating': book.avg_rating or 0,
+            'form': form
+        }
+        return render(request, 'books/detail.html', context)
     
 
 class BookReviewView(LoginRequiredMixin, View):
@@ -73,9 +119,11 @@ class BookReviewView(LoginRequiredMixin, View):
     
     def post(self, request, id):
         form = BookReviewForm(request.POST)
+        print("Form data:", request.POST)
+        print("id:", id)
         book = Book.objects.get(id=id)
         if form.is_valid():
-            review = form.save()
+            review = form.save(commit=False)
             review.book = book
             review.user = request.user
             review.save()
