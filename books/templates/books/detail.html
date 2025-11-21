@@ -11,7 +11,9 @@
         <div class="flex-1">
         <h1 class="text-3xl font-bold">{{ book.title }}</h1>
         <p>{{ total_reviews }} Reviews | Average Rating: {{ avg_rating|floatformat:1 }} ⭐</p>
-        <p class="text-gray-600">by {{ book.author.first_name }} {{ book.author.last_name }}</p>
+        {% for author in authors %}
+        <p class="text-gray-600">by {{ author.author.first_name }} {{ author.author.last_name }}</p>
+        {% endfor %}
         <p class="text-gray-600">Published: {{ book.published_date }}</p>
         <p class="text-gray-600">ISBN: {{ book.isbn }}</p>
         <p class="text-gray-600">Added on: {{ book.description }}</p>

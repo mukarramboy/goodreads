@@ -46,18 +46,27 @@ class LoginView(View):
 class ProfileView(LoginRequiredMixin, View):
     def get(self, request):
         user = request.user
-        print("User:", user)
-        friends = user.get_friends()
-        print("Friends:", friends)
-        user_reviews = BookReview.objects.filter(user=user).select_related('book').order_by('-id')
-        pending_requests = user.get_pending_requests()
-        
+        friends = list(user.get_friends().select_related())
+        friends_count = len(friends)
+
+        # Получаем отзывы (книга подтягивается JOIN'ом)
+        user_reviews = list(
+            BookReview.objects
+            .filter(user=user)
+            .select_related('book')
+            .order_by('-id')
+        )
+        reviews_count = len(user_reviews)
+
+        # Получаем ожидающие заявки
+        pending_requests = list(user.get_pending_requests())
+
         context = {
             'user': user,
             'friends': friends,
-            'friends_count': friends.count(),
+            'friends_count': friends_count,
             'user_reviews': user_reviews,
-            'reviews_count': user_reviews.count(),
+            'reviews_count': reviews_count,
             'pending_requests': pending_requests,
         }
         

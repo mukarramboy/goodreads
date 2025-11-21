@@ -9,5 +9,5 @@ urlpatterns = [
     path('books/', BookListView.as_view(), name='book_list'),
     path('books/<int:id>/', BookDetailView.as_view(), name='book_detail'),
     path('books/<int:id>/reviews/', BookReviewView.as_view(), name='add_review'),
-    path('books/<int:review_id>/reviews/edit/', EditBookReviewView.as_view(), name='edit_review'),
+    path('books/<int:id>/reviews/edit/', EditBookReviewView.as_view(), name='edit_review'),
 ]

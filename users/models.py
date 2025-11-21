@@ -31,19 +31,11 @@ class CustomUser(AbstractUser):
         friendship.delete()
     
     def get_friends(self):
-        friend_ids = Friendship.objects.filter(
-        Q(user=self, status='ACCEPTED') | Q(friend=self, status='ACCEPTED')
-        ).values_list('user_id', 'friend_id')
-    
-    # Собираем все ID, кроме своего
-        all_friend_ids = set()
-        for user_id, friend_id in friend_ids:
-            if user_id != self.id:
-                all_friend_ids.add(user_id)
-            if friend_id != self.id:
-                all_friend_ids.add(friend_id)
-        
-        return CustomUser.objects.filter(id__in=all_friend_ids)
+        return CustomUser.objects.filter(
+            Q(friendship_user__friend=self, friendship_user__status='ACCEPTED') |
+            Q(friendship_friend__user=self, friendship_friend__status='ACCEPTED')
+        ).distinct()
+
         
     
     def get_pending_requests(self):

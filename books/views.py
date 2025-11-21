@@ -84,26 +84,32 @@ class BookListView(View):
 
 class BookDetailView(View):
     def get(self, request, id):
+        reviews_prefetch = Prefetch(
+            'bookreview_set',
+            queryset=BookReview.objects.select_related('user').order_by('-id')
+        )
+        
+        # Подготавливаем Prefetch для авторов
+        authors_prefetch = Prefetch(
+            'bookauthor_set',
+            queryset=BookAuthor.objects.select_related('author')
+        )
+        
         book = get_object_or_404(
             Book.objects.annotate(
                 total_reviews=Count('bookreview'),
                 avg_rating=Avg('bookreview__rating')
             ).prefetch_related(
-                Prefetch(
-                    'bookreview_set',
-                    queryset=BookReview.objects.select_related('user').order_by('-id')
-                ),
-                Prefetch(
-                'bookauthor_set',
-                queryset=BookAuthor.objects.select_related('author')
-                )
-                ),
+                reviews_prefetch,
+                authors_prefetch
+            ),
             id=id
         )
         form = BookReviewForm()
         context = {
             'book': book,
-            'reviews': book.bookreview_set.all,
+            'reviews': book.bookreview_set.all(),
+            'authors': book.bookauthor_set.all(),
             'total_reviews': book.total_reviews,
             'avg_rating': book.avg_rating or 0,
             'form': form
@@ -132,13 +138,13 @@ class BookReviewView(LoginRequiredMixin, View):
     
 
 class EditBookReviewView(LoginRequiredMixin, View):
-    def get(self, request, review_id):
-        review = BookReview.objects.get(id=review_id)
+    def get(self, request, id):
+        review = BookReview.objects.get(id=id)
         form = BookReviewForm(instance=review)
         return render(request, 'books/edit_review.html', {'form': form, 'review': review})
 
-    def post(self, request, review_id): 
-        review = BookReview.objects.get(id=review_id)
+    def post(self, request, id): 
+        review = BookReview.objects.get(id=id)
         if review.user != request.user:
             return redirect('books:book_detail', id=review.book.id)
         form = BookReviewForm(request.POST, instance=review)
@@ -149,8 +155,8 @@ class EditBookReviewView(LoginRequiredMixin, View):
     
     
 class DeleteBookReviewView(LoginRequiredMixin, View):
-    def post(self, request, review_id):
-        review = BookReview.objects.get(id=review_id)
+    def post(self, request, id):
+        review = BookReview.objects.get(id=id)
         if review.user != request.user:
             return redirect('books:book_detail', id=review.book.id)
         book_id = review.book.id
